@@ -1,0 +1,118 @@
+.np-prefs-container {
+  padding: 10px 14px 20px;
+  max-width: 680px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fill-primary, inherit);
+}
+
+.np-prefs-title {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.np-prefs-section {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--material-border, rgba(127, 127, 127, 0.28));
+  border-radius: 8px;
+  background: var(--material-background, transparent);
+}
+
+.np-prefs-section h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.np-prefs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.np-prefs-row label {
+  flex: 1 1 auto;
+}
+
+.np-prefs-row input[type="number"],
+.np-prefs-row input[type="text"],
+.np-prefs-row input[type="password"],
+.np-prefs-row select {
+  width: 240px;
+  padding: 4px 8px;
+  border: 1px solid var(--material-border, rgba(127, 127, 127, 0.35));
+  border-radius: 6px;
+  background: var(--material-background, Field);
+  color: inherit;
+  box-sizing: border-box;
+}
+
+.np-prefs-folder-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 240px;
+}
+
+.np-prefs-folder-wrap input[type="text"] {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.np-prefs-btn {
+  appearance: none;
+  -moz-appearance: none;
+  max-height: none;
+  margin: 0;
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border: 1px solid var(--material-border, rgba(127, 127, 127, 0.35));
+  border-radius: 6px;
+  background: var(--material-sidepane, transparent);
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.np-prefs-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  border: 1px solid var(--material-border, rgba(127, 127, 127, 0.35));
+  border-radius: 6px;
+  background: var(--material-background, Field);
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.np-prefs-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  cursor: pointer;
+}
+
+.np-prefs-sublabel {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  opacity: 0.78;
+}
+
+.np-prefs-checks-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+
+.np-prefs-tool-tags {
+  margin-top: 6px;
+}

@@ -1,0 +1,9 @@
+notesplus-menu-open-summary = 笔记加强 · 笔记汇总
+notesplus-toolbar-open-summary =
+    .tooltiptext = 打开笔记加强 · 笔记汇总 (Shift+N)
+notesplus-preferences-label = 笔记加强 (Notes-Plus)
+notesplus-summary-tab-title = 笔记汇总
+notesplus-md-pane-header =
+    .label = Markdown 笔记
+notesplus-md-pane-sidenav =
+    .tooltiptext = Markdown 侧边笔记

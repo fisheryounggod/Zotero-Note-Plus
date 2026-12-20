@@ -1,0 +1,232 @@
+<vbox xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+      xmlns:html="http://www.w3.org/1999/xhtml"
+      id="notesplus-preferences-root"
+      onload="Zotero.NotesPlus?.hooks.onPrefsLoad(window)">
+  <html:div class="np-prefs-container">
+    <html:h2 class="np-prefs-title">Zotero-Note-Plus（笔记加强）设置</html:h2>
+
+    <html:section class="np-prefs-section">
+      <html:h3>侧边显示注释（Margin Comments）</html:h3>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-margin-mode">默认显示模式</html:label>
+        <html:select id="np-pref-margin-mode" data-np-pref="margin.mode">
+          <html:option value="both">双侧交替（左右边注）</html:option>
+          <html:option value="right">仅右侧</html:option>
+          <html:option value="left">仅左侧</html:option>
+          <html:option value="off">关闭</html:option>
+        </html:select>
+      </html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-margin-left">左侧边注宽度（%）</html:label>
+        <html:input id="np-pref-margin-left" type="number" min="8" max="38" step="1" data-np-pref="margin.leftPercent" />
+      </html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-margin-right">右侧边注宽度（%）</html:label>
+        <html:input id="np-pref-margin-right" type="number" min="8" max="38" step="1" data-np-pref="margin.rightPercent" />
+      </html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-margin-fontsize">边注字号（px）</html:label>
+        <html:input id="np-pref-margin-fontsize" type="number" min="9" max="26" step="1" data-np-pref="margin.fontSize" />
+      </html:div>
+      <html:label class="np-prefs-check">
+        <html:input type="checkbox" data-np-pref="margin.showEmptyCards" />
+        <html:span>无批注的划线也显示边注卡片（点击即可快速添加批注）</html:span>
+      </html:label>
+      <html:div class="np-prefs-sublabel">参与边注显示的标注类型：</html:div>
+      <html:div class="np-prefs-checks-grid">
+        <html:label class="np-prefs-check"><html:input type="checkbox" data-np-pref="margin.types.highlight" /><html:span>高亮</html:span></html:label>
+        <html:label class="np-prefs-check"><html:input type="checkbox" data-np-pref="margin.types.underline" /><html:span>下划线</html:span></html:label>
+        <html:label class="np-prefs-check"><html:input type="checkbox" data-np-pref="margin.types.note" /><html:span>便签</html:span></html:label>
+        <html:label class="np-prefs-check"><html:input type="checkbox" data-np-pref="margin.types.text" /><html:span>文本</html:span></html:label>
+        <html:label class="np-prefs-check"><html:input type="checkbox" data-np-pref="margin.types.image" /><html:span>区域截图</html:span></html:label>
+        <html:label class="np-prefs-check"><html:input type="checkbox" data-np-pref="margin.types.ink" /><html:span>墨迹 / 直线</html:span></html:label>
+      </html:div>
+    </html:section>
+
+    <html:section class="np-prefs-section">
+      <html:h3>笔记标注增强（Annotation Enhancements）</html:h3>
+      <html:label class="np-prefs-check">
+        <html:input type="checkbox" data-np-pref="annotation.autoDisableNoteImageText" />
+        <html:span>便签、文本、区域截图工具每次标注后自动复归指针</html:span>
+      </html:label>
+      <html:label class="np-prefs-check">
+        <html:input type="checkbox" data-np-pref="annotation.hideSidebarInk" />
+        <html:span>左侧批注栏与边注默认隐藏无批注/无文字的零散画笔片段（画笔仍保留在 PDF 页面，侧栏顶部可随时一键展开）</html:span>
+      </html:label>
+      <html:label class="np-prefs-check">
+        <html:input type="checkbox" data-np-pref="annotation.straightInkDefault" />
+        <html:span>墨迹画笔默认开启直线约束（点击工具栏直线按钮自动启用画笔，也可按住 Shift 临时拉直线）</html:span>
+      </html:label>
+      <html:label class="np-prefs-check">
+        <html:input type="checkbox" data-np-pref="annotation.inkMarkerDefault" />
+        <html:span>默认开启透明高亮画笔（浅色模式正片叠底不遮字，与 Obsidian My Zotero 双向兼容）</html:span>
+      </html:label>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-ink-marker-opacity">透明高亮画笔不透明度（%，亦可在阅读器颜色下拉菜单或右键按钮调整）</html:label>
+        <html:input id="np-pref-ink-marker-opacity" type="number" min="5" max="100" step="1" data-np-pref="annotation.inkMarkerOpacity" />
+      </html:div>
+      <html:label class="np-prefs-check">
+        <html:input type="checkbox" data-np-pref="annotation.markdownPreview" />
+        <html:span>边注与汇总卡片启用 Markdown 渲染（支持加粗、列表、代码、==高亮==、引用）</html:span>
+      </html:label>
+      <html:div class="np-prefs-sublabel">各标注工具自动附加默认标签（逗号分隔，留空则不自动附加）：</html:div>
+      <html:div class="np-prefs-tool-tags">
+        <html:div class="np-prefs-row">
+          <html:label for="np-tag-highlight">高亮</html:label>
+          <html:input id="np-tag-highlight" type="text" placeholder="例如：重点, 待整理" data-np-tool-tag="highlight" />
+        </html:div>
+        <html:div class="np-prefs-row">
+          <html:label for="np-tag-underline">下划线</html:label>
+          <html:input id="np-tag-underline" type="text" placeholder="例如：核心观点" data-np-tool-tag="underline" />
+        </html:div>
+        <html:div class="np-prefs-row">
+          <html:label for="np-tag-note">便签</html:label>
+          <html:input id="np-tag-note" type="text" placeholder="例如：思考" data-np-tool-tag="note" />
+        </html:div>
+        <html:div class="np-prefs-row">
+          <html:label for="np-tag-image">区域截图</html:label>
+          <html:input id="np-tag-image" type="text" placeholder="例如：图表" data-np-tool-tag="image" />
+        </html:div>
+        <html:div class="np-prefs-row">
+          <html:label for="np-tag-ink">墨迹 / 直线</html:label>
+          <html:input id="np-tag-ink" type="text" placeholder="例如：手绘" data-np-tool-tag="ink" />
+        </html:div>
+      </html:div>
+    </html:section>
+
+    <html:section class="np-prefs-section">
+      <html:h3>笔记汇总显示与筛选（Notes Summary）</html:h3>
+      <html:div class="np-prefs-sublabel">笔记汇总收录文献标注卡片与时间线日志（#Log），支持快速添加日志并同步写入指定 Zotero 独立日志笔记与 Obsidian 日志。</html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-summary-pagesize">每页显示条数</html:label>
+        <html:select id="np-pref-summary-pagesize" data-np-pref="summary.pageSize">
+          <html:option value="20">20 条 / 页</html:option>
+          <html:option value="50">50 条 / 页</html:option>
+          <html:option value="100">100 条 / 页</html:option>
+        </html:select>
+      </html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-log-obsidian-path">Obsidian 日志路径（支持 {{date}} / {{YYYYMMDD}}）</html:label>
+        <html:input id="np-pref-log-obsidian-path" type="text" placeholder="留空默认 笔记根目录/Log.md，或填如 logs/{{YYYYMMDD}}.md / Daily/{{date}}.md" data-np-pref="summary.logObsidianPath" />
+      </html:div>
+      <html:div class="np-prefs-sublabel">Zotero 日志笔记与 Obsidian 日志路径也可直接在「笔记汇总 → ＋ 日志 → 日志目标…」中随时可视化选择。</html:div>
+      <html:label class="np-prefs-check">
+        <html:input type="checkbox" data-np-pref="summary.includeEasyRead" />
+        <html:span>接入 EasyRead 笔记（自动汇总 EasyRead 高亮、批注、待答问题与整篇笔记，并支持按文献与标签筛选导出）</html:span>
+      </html:label>
+      <html:label class="np-prefs-check">
+        <html:input type="checkbox" data-np-pref="summary.easyReadIncludeDiscussions" />
+        <html:span>同时收录 EasyRead 用户 AI 讨论记录（自动过滤译文自动核对提示）</html:span>
+      </html:label>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-easyread-home">EasyRead 数据目录（可选）</html:label>
+        <html:input id="np-pref-easyread-home" type="text" placeholder="留空自动沿用 Zotero-EasyRead 配置或 ~/EasyRead" data-np-pref="summary.easyReadHome" />
+      </html:div>
+    </html:section>
+
+    <html:section class="np-prefs-section">
+      <html:h3>笔记汇总独立 AI 助手与翻译（Summary AI）</html:h3>
+      <html:div class="np-prefs-sublabel">独立运行于笔记汇总右侧弹窗，支持多条笔记对话与一键 AI 学术翻译；留空时自动尝试沿用 Zotero 已配置的 OpenAI 兼容模型。</html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-ai-baseurl">API Base URL</html:label>
+        <html:input id="np-pref-ai-baseurl" type="text" placeholder="例如 https://api.deepseek.com/v1" data-np-pref="ai.baseUrl" />
+      </html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-ai-apikey">API Key</html:label>
+        <html:input id="np-pref-ai-apikey" type="password" placeholder="sk-...（留空自动沿用 Zotero 已有 AI 配置）" data-np-pref="ai.apiKey" />
+      </html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-ai-model">模型名称</html:label>
+        <html:input id="np-pref-ai-model" type="text" placeholder="例如 deepseek-chat / gpt-4o-mini" data-np-pref="ai.model" />
+      </html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-ai-target">AI 翻译目标语言</html:label>
+        <html:select id="np-pref-ai-target" data-np-pref="ai.translateTarget">
+          <html:option value="auto">自动中英互译（英→中 / 中→英）</html:option>
+          <html:option value="zh">始终翻译为学术中文</html:option>
+          <html:option value="en">始终翻译为学术英文</html:option>
+        </html:select>
+      </html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-ai-shortcut">唤出 AI 侧边解读快捷键</html:label>
+        <html:input id="np-pref-ai-shortcut" type="text" placeholder="Shift+A" data-np-pref="ai.shortcut" />
+      </html:div>
+      <html:div class="np-prefs-sublabel">默认 Shift+A，也可点击 Zotero 右上角 ✦ 按钮唤出；支持自动读取 Zotero 多选条目、PDF 全文与 EasyRead 译文，并在侧边栏自定义 Prompt 指令。</html:div>
+    </html:section>
+
+    <html:section class="np-prefs-section">
+      <html:h3>分类条目数量统计（Collection Counts）</html:h3>
+      <html:label class="np-prefs-check">
+        <html:input type="checkbox" data-np-pref="collectionCount.enabled" />
+        <html:span>在左侧文库与分类树中显示条目数量统计（含我的文库、分类/子分类、最近阅读、未分类、回收站等）</html:span>
+      </html:label>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-collection-count-mode">子分类统计方式</html:label>
+        <html:select id="np-pref-collection-count-mode" data-np-pref="collectionCount.mode">
+          <html:option value="recursive">含子分类去重总数（推荐）</html:option>
+          <html:option value="both">同时显示直属 / 总数（如 3/45）</html:option>
+          <html:option value="direct">仅当前分类直属条目</html:option>
+          <html:option value="followZotero">跟随 Zotero「显示子分类中的条目」设置</html:option>
+        </html:select>
+      </html:div>
+    </html:section>
+
+    <html:section class="np-prefs-section">
+      <html:h3>文献列表置顶（Pin Items）</html:h3>
+      <html:div class="np-prefs-sublabel">支持右键文献条目或按快捷键钉住 / 取消钉住；已钉住文献始终显示在文献列表最上方，不受排序字段与升降序切换影响。</html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-pin-shortcut">钉住 / 取消钉住快捷键</html:label>
+        <html:input id="np-pref-pin-shortcut" type="text" placeholder="Shift+P" data-np-pref="library.pinShortcut" />
+      </html:div>
+      <html:div class="np-prefs-sublabel">默认 Shift+P，支持组合如 Shift+P、Alt+P、Ctrl+Shift+P、Mod+Shift+P（仅在文献列表激活且未聚焦输入框时生效）。</html:div>
+    </html:section>
+
+    <html:section class="np-prefs-section">
+      <html:h3>Markdown 侧边笔记（SideMark）</html:h3>
+      <html:div class="np-prefs-sublabel">默认位置已有同名 .md 文件时自动关联显示，不存在时支持一键手动新建；编辑与预览模式分离，流畅轻快，留空项自动继承已有 SideMark 配置。</html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-md-folder">本地 .md 笔记根目录</html:label>
+        <html:div class="np-prefs-folder-wrap">
+          <html:input id="np-pref-md-folder" type="text" placeholder="留空则默认使用 Zotero 数据目录/MdNotes" data-np-pref="md.folder" />
+          <html:button id="np-btn-pick-md-folder" type="button" class="np-prefs-btn">浏览…</html:button>
+        </html:div>
+      </html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-md-filename">固定绑定路径模板（支持子目录）</html:label>
+        <html:input id="np-pref-md-filename" type="text" placeholder="{{citekey}}/{{title}}.md" data-np-pref="md.filenameTemplate" />
+      </html:div>
+      <html:div class="np-prefs-sublabel">支持文件夹路径（如 {{citekey}}/{{title}} 或 {{year}}/{{citekey}}/{{title}}），自动补全 .md 后缀并在写入或跳转 Obsidian 时创建所需子目录。</html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-md-fontsize">侧边 Markdown 预览字号（px）</html:label>
+        <html:input id="np-pref-md-fontsize" type="number" min="9" max="26" step="1" data-np-pref="md.fontSize" />
+      </html:div>
+      <html:div class="np-prefs-sublabel">阅读器工具栏的 MD 按钮与 AI 共用右侧面板，可在面板顶部切换 MD / Summary / AI。面板宽度可直接拖动调整。</html:div>
+      <html:div class="np-prefs-sublabel">新建 Markdown 笔记模板（支持变量：{{title}}、{{creators}}、{{year}}、{{citekey}}、{{doi}}、{{abstract}}、{{itemKey}}、{{selectLink}}、{{date}}）：</html:div>
+      <html:textarea id="np-pref-md-template" class="np-prefs-textarea" rows="8" data-np-pref="md.noteTemplate" placeholder="留空使用内置学术文献笔记模板"></html:textarea>
+    </html:section>
+
+    <html:section class="np-prefs-section">
+      <html:h3>Excalidraw 白板与 Obsidian 互通（Excalidraw）</html:h3>
+      <html:div class="np-prefs-sublabel">在 Zotero 内直接查看与编辑 Obsidian 原生 .excalidraw.md 白板，并支持从笔记汇总或文献库将选中笔记一键加入白板（含 Zotero / EasyRead 回链与区域截图）。</html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-excalidraw-folder">Excalidraw 存储目录</html:label>
+        <html:div class="np-prefs-folder-wrap">
+          <html:input id="np-pref-excalidraw-folder" type="text" placeholder="留空自动定位至 Obsidian 库/projects/Mindmaps" data-np-pref="excalidraw.folder" />
+          <html:button id="np-btn-pick-excalidraw-folder" type="button" class="np-prefs-btn">浏览…</html:button>
+        </html:div>
+      </html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-excalidraw-vault">默认 Obsidian 库名称</html:label>
+        <html:input id="np-pref-excalidraw-vault" type="text" placeholder="llm-wiki" data-np-pref="excalidraw.obsidianVault" />
+      </html:div>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-excalidraw-content-mode">加入白板时的便利贴内容</html:label>
+        <html:select id="np-pref-excalidraw-content-mode" data-np-pref="excalidraw.cardContentMode">
+          <html:option value="excerpt">仅摘录（去除注释，默认）</html:option>
+          <html:option value="excerpt+comment">摘录 + 注释</html:option>
+        </html:select>
+      </html:div>
+      <html:div class="np-prefs-sublabel">均以 Obsidian 原生便利贴加入并去除多余引号，同时保留点击跳回 Zotero / EasyRead 的回链；也可在「加入白板」弹窗与白板侧栏随时切换。</html:div>
+    </html:section>
+  </html:div>
+</vbox>

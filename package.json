@@ -1,0 +1,42 @@
+{
+  "name": "zotero-note-plus",
+  "version": "1.1.61",
+  "type": "module",
+  "description": "Zotero-Note-Plus（笔记加强）— Zotero 笔记标注增强、透明高亮/直线画笔、PDF/EPUB 侧边注释显示、本地 Markdown 笔记与全库笔记汇总筛选插件",
+  "author": "Fisher",
+  "license": "GPL-3.0-only",
+  "homepage": "https://github.com/fisheryounggod/Zotero-Note-Plus",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fisheryounggod/Zotero-Note-Plus.git"
+  },
+  "config": {
+    "addonName": "Zotero-Note-Plus（笔记加强）",
+    "addonID": "notes-plus@fisher.zotero",
+    "addonRef": "notesplus",
+    "addonInstance": "NotesPlus",
+    "prefsPrefix": "extensions.zotero.notesplus"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/katex": "^0.16.8",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0"
+  },
+  "dependencies": {
+    "@excalidraw/excalidraw": "^0.17.6",
+    "katex": "^0.19.1",
+    "lz-string": "^1.5.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "yaml": "^2.9.1"
+  }
+}

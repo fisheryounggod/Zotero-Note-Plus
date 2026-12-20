@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Excalidraw 白板 — Notes-Plus</title>
+  <script src="chrome://zotero/content/include.js"></script>
+  <link rel="stylesheet" href="./excalidraw-app.css" />
+  <script>
+    window.EXCALIDRAW_ASSET_PATH = new URL("./", window.location.href).href;
+    window.__npExShowBootError = function (msg) {
+      var root = document.getElementById("np-excalidraw-root");
+      if (!root || root.dataset.npMounted === "1") return;
+      root.innerHTML = "";
+      var box = document.createElement("div");
+      box.className = "np-ex-error-box";
+      var h = document.createElement("h3");
+      h.textContent = "Excalidraw 画板初始化异常";
+      var pre = document.createElement("pre");
+      pre.textContent = String(msg || "未知错误");
+      box.appendChild(h);
+      box.appendChild(pre);
+      root.appendChild(box);
+    };
+    window.addEventListener("error", function (ev) {
+      if (window.__npExShowBootError) {
+        window.__npExShowBootError(ev && (ev.message || (ev.error && ev.error.stack)) || "脚本加载失败");
+      }
+    });
+  </script>
+  <script src="./react.production.min.js"></script>
+  <script src="./react-dom.production.min.js"></script>
+  <script src="./excalidraw.production.min.js"></script>
+</head>
+<body>
+  <div id="np-excalidraw-root">
+    <div class="np-ex-loading">正在初始化 Excalidraw 画布…</div>
+  </div>
+  <script src="./excalidraw-app.js"></script>
+</body>
+</html>

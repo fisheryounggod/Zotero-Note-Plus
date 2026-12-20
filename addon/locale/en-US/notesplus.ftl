@@ -1,0 +1,9 @@
+notesplus-menu-open-summary = Notes-Plus · Notes Summary
+notesplus-toolbar-open-summary =
+    .tooltiptext = Open Notes-Plus Summary (Shift+N)
+notesplus-preferences-label = Notes-Plus
+notesplus-summary-tab-title = Notes Summary
+notesplus-md-pane-header =
+    .label = Markdown Notes
+notesplus-md-pane-sidenav =
+    .tooltiptext = Markdown Side Notes

@@ -1,0 +1,29 @@
+# 修复与功能记录
+
+- [透明画笔标注](docs/fixes/CLAUDE_ink_marker_opacity.md)，1.1.52，PDF 墨迹新增可切换半透明马克笔，透明度写入标注位置并在阅读器重绘。
+- [MD Notes 五色工作台 V1–V5](docs/fixes/CLAUDE_five_color_md_notes.md)，1.1.33，分类模板、跨文献索引、选文与标注、AI 候选预览、综合与灵感状态统计。
+- [五色目录 Gecko 路径拼接错误](docs/fixes/CLAUDE_color_notes_gecko_path_join.md)，1.1.34，拆分多层相对目录，严格模拟 PathUtils 防止漏测。
+- [实时预览与 MD Notes 布局整理](docs/fixes/CLAUDE_md_notes_layout_and_live_preview.md)，1.1.35–1.1.36，块级编辑、折叠笔记库、精简工具栏与列表布局。
+- [五色笔记管理与关系图](docs/fixes/CLAUDE_color_notes_manager_graph.md)，1.1.37，统一双链解析、隔离索引错误，并兼容旧橘色笔记标签。
+- [五色笔记改类与多笔记分析](docs/fixes/CLAUDE_color_notes_reclassify_and_analysis.md)，1.1.38，移动文件并更新颜色、双链和 Zotero 附件，分析多篇笔记后预览保存。
+- [移除 MD Notes 手动关联文件](docs/fixes/CLAUDE_md_notes_remove_manual_link.md)，1.1.39，去除会触发文件选择器错误的两个入口及专用调用，保留默认路径自动识别。
+- [笔记库独立标签页与 MD 笔记标签页入口](docs/fixes/CLAUDE_color_note_library_tab.md)，1.1.40，侧栏转为笔记库入口，放宽管理页列表，支持当前 Markdown 笔记在 Zotero 标签页打开。
+- [标签页故障与 MD/AI 共用侧栏](docs/fixes/CLAUDE_tab_data_shared_dock.md)，1.1.41，修复五色管理页缺失 `data` 导致所有标签页更新异常；共用一个可切换 MD Notes / Notes-Plus AI 的侧栏。
+- [入口图标移到窗口右上角](docs/fixes/CLAUDE_notes_plus_toolbar_corner.md)，1.1.42，笔记汇总、Excalidraw、Notes-Plus AI 三个按钮统一放在同步按钮之后的窗口最右上角，顺序固定。
+- [移除五色笔记功能](docs/fixes/CLAUDE_remove_five_color_notes.md)，1.1.43，删除五色笔记模块、笔记库入口、右键菜单、工具栏按钮、阅读器创建按钮与相关偏好设置；保留 MD Notes 与 Notes-Plus AI 共用右侧面板。
+- [同步图标置最右与笔记汇总并入共用侧栏](docs/fixes/CLAUDE_sync_far_right_summary_in_shared_dock.md)，1.1.44，同步按钮固定在窗口右上角最右端，笔记汇总并入 MD Notes / Notes-Plus AI 切换栏。
+- [笔记汇总顶部区域紧凑化](docs/fixes/CLAUDE_summary_compact_top.md)，1.1.45，压缩标题、搜索工具栏、筛选栏与列表顶部间距，为笔记列表释放纵向空间。
+- [快捷筛选行横向滚动与隐藏选项](docs/fixes/CLAUDE_summary_filters_scroll_hide.md)，1.1.46，快捷筛选行改为单行左右滑动，并在 ⚙ 设置中提供隐藏选项。
+- [顶栏按钮收纳与图标悬停提示](docs/fixes/CLAUDE_summary_topbar_icon_actions.md)，1.1.47，搜索框右侧仅留设置，其余操作移入标题行并改为图标按钮，悬停显示文字。
+- [侧栏切换标题统一为英文并移除汇总页大标题](docs/fixes/CLAUDE_shared_dock_english_tabs.md)，1.1.48，切换栏改为 MD / Summary / AI，汇总页移除「笔记摘录汇总」标题。
+- [悬停提示中的「笔记汇总」改为 Notes Cards](docs/fixes/CLAUDE_summary_tooltip_notes_cards.md)，1.1.49，侧栏 Summary、主工具栏与阅读器工具栏的悬停提示改名 Notes Cards。
+- [PDF 批注乱码解码与一键写回修复](docs/fixes/CLAUDE_annotation_comment_mojibake.md)，1.1.50，自动解码 `þÿ` 开头的 PDFDocEncoding 乱码批注，并在 Notes Cards 中提供用户触发的一键写回修复。
+- [写回修复去除【译】与批量正则替换](docs/fixes/CLAUDE_annotation_translation_marker_and_regex_batch.md)，1.1.51，一键写回修复同步去掉【译】标记；Notes Cards 批量操作新增正则替换（含去除【译】示例）。
+- [透明墨迹渲染范围收敛与原生画笔退出模式](docs/fixes/CLAUDE_ink_marker_rendering_scope.md)，1.1.53，去掉 PDF 页面通用重绘包装，只在墨迹显示项上生效；点击 Zotero 原生画笔即退出直线约束与透明画笔模式。
+- [透明画笔无透明效果修复](docs/fixes/CLAUDE_ink_marker_transparency_fix.md)，1.1.54，改包装 Zotero `Page.prototype._pushInk` 覆盖全部页面，并在标注提交前写入 `npMarker` / `npOpacity`，新增与合并两条路径都保留透明标记。
+- [透明画笔与原生绘图按钮切换修复](docs/fixes/CLAUDE_ink_marker_tool_switch.md)，1.1.55，透明模式下点击原生绘图按钮不再关闭透明画笔；退出透明模式后恢复普通墨迹按钮。
+- [多阅读器透明画笔与工具切换修复](docs/fixes/CLAUDE_ink_marker_reader_instances.md)，1.1.56，分别包装每个 PDF 阅读器 iframe 的墨迹渲染原型，透明按钮可靠切换画笔，原生绘图按钮切回普通墨迹。
+- [画笔增强工具全面对齐 Obsidian My Zotero 与缺陷修复](docs/fixes/CLAUDE_ink_brush_parity_with_my_zotero.md)，1.1.57，双向兼容 `_myZoteroOpacity` 透明标记、浅色模式正片叠底不遮字、修复直线按钮不切画笔死循环、防 Zotero 10s/50pt 误合并、精确两点直线与圆形提交、跨页直线渲染与文字清洁、独立模式预设记忆与颜色菜单集成。
+- [左侧批注栏与边注默认隐藏零散画笔片段及透明缩略图修复](docs/fixes/CLAUDE_sidebar_hide_scattered_ink.md)，1.1.58，对照 Obsidian My Zotero 默认隐藏无批注/无摘录文字/无标签的零散画笔卡片（保留 PDF 页面笔迹），侧栏顶部提供一键显示/隐藏计数条，并修复透明画笔缩略图发实心遮字问题。
+- [分类条目统计实时刷新与笔记条目计数修复](docs/fixes/CLAUDE_collection_counts_live_notes_fix.md)，1.1.59，移除非法 `Zotero.Notifier` 类型 `"refresh"`（此前每次启动抛错导致观察器未注册、新建分类与新增笔记条目始终显示 0），改注册有效类型并补齐未知分类自愈重算与 `collectionItems` 全量顶层条目（含全部独立笔记）统计。
+- [PDF 选文弹窗新增「写入日志」按钮](docs/fixes/CLAUDE_selection_popup_write_log.md)，1.1.60，选文操作栏新增「写入日志」按钮，一键将选中文本与文献页码回链同步写入 Notes-Plus 时间线、Zotero 独立日志笔记与 Obsidian 日志文件。
