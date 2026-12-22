@@ -23,6 +23,13 @@ function promiseLike(value: unknown): Promise<void> {
   return Promise.resolve();
 }
 
+function setMenuItemLabel(context: any, label: string): void {
+  const elem = context?.menuElem;
+  if (!elem) return;
+  elem.removeAttribute?.("data-l10n-id");
+  elem.setAttribute?.("label", label);
+}
+
 function isEditableTarget(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   if (!el) return false;
@@ -47,91 +54,97 @@ function removeStylesheet(win: Window): void {
 function registerMenus(): void {
   if (!Zotero.MenuManager?.registerMenu) return;
 
-  // Library Item Context Menu > Pin / Unpin Item(s)
+  // Library Item Context Menu > Grouped under "Notes-Plus" submenu
   Zotero.MenuManager.registerMenu({
-    menuID: `${ADDON_CONFIG.addonRef}-item-pin`,
+    menuID: `${ADDON_CONFIG.addonRef}-item-menu`,
     pluginID: ADDON_CONFIG.addonID,
     target: "main/library/item",
     menus: [
       {
-        menuType: "menuitem",
-        label: "钉住到列表顶部 (Shift+P)",
-        onShowing: (ev: any, context: any) => {
-          const win = ev?.target?.ownerGlobal || Zotero.getMainWindow?.();
-          const state = addon.itemPinning.getSelectionPinState(win);
-          if (!state.supportedView || !state.pinnableKeys.length) {
-            context?.setVisible?.(false);
-            return;
-          }
-          context?.setVisible?.(true);
-          const count = state.pinnableKeys.length;
-          const label = state.allPinned
-            ? count > 1
-              ? `取消钉住选中项 (${count}) (${state.shortcut})`
-              : `取消钉住 (${state.shortcut})`
-            : count > 1
-              ? `钉住选中项到列表顶部 (${count}) (${state.shortcut})`
-              : `钉住到列表顶部 (${state.shortcut})`;
-          context?.menuElem?.setAttribute?.("label", label);
-        },
-        onCommand: (ev: any) => {
-          const win = ev?.target?.ownerGlobal || Zotero.getMainWindow?.();
-          void addon.itemPinning.toggleSelectedItems(win);
-        },
-      },
-    ],
-  });
-
-  // Library Item Context Menu > AI Interpret selected item(s) / PDF / EasyRead translation
-  Zotero.MenuManager.registerMenu({
-    menuID: `${ADDON_CONFIG.addonRef}-item-ai-interpret`,
-    pluginID: ADDON_CONFIG.addonID,
-    target: "main/library/item",
-    menus: [
-      {
-        menuType: "menuitem",
-        label: "Notes-Plus：AI 解读选中条目 / 附件 (Shift+A)",
+        menuType: "submenu",
+        l10nID: "notesplus-item-menu",
         onShowing: (_ev: any, context: any) => {
-          const shortcut = addon.globalAiSidebar.getShortcut();
-          context?.menuElem?.setAttribute?.(
-            "label",
-            `Notes-Plus：AI 解读选中条目 / 附件 (${shortcut})`,
-          );
+          setMenuItemLabel(context, "Notes-Plus");
         },
-        onCommand: (ev: any) => {
-          const win = ev?.target?.ownerGlobal || Zotero.getMainWindow?.();
-          void addon.globalAiSidebar.openAndInterpretSelection(win);
-        },
+        menus: [
+          {
+            menuType: "menuitem",
+            l10nID: "notesplus-item-living-memory",
+            onShowing: (_ev: any, context: any) => {
+              const shortcut = addon.globalAiSidebar.getMemoryShortcut();
+              setMenuItemLabel(context, `查看 / 迭代研究记忆 (${shortcut})`);
+            },
+            onCommand: (ev: any) => {
+              const win = ev?.target?.ownerGlobal || Zotero.getMainWindow?.();
+              void addon.globalAiSidebar.showMemoryForWindow(win);
+            },
+          },
+          {
+            menuType: "menuitem",
+            l10nID: "notesplus-item-ai-interpret",
+            onShowing: (_ev: any, context: any) => {
+              const shortcut = addon.globalAiSidebar.getShortcut();
+              setMenuItemLabel(context, `AI 解读选中条目 / 附件 (${shortcut})`);
+            },
+            onCommand: (ev: any) => {
+              const win = ev?.target?.ownerGlobal || Zotero.getMainWindow?.();
+              void addon.globalAiSidebar.openAndInterpretSelection(win);
+            },
+          },
+          {
+            menuType: "menuitem",
+            l10nID: "notesplus-item-excalidraw-open",
+            onShowing: (_ev: any, context: any) => {
+              setMenuItemLabel(context, "打开 / 查看 Excalidraw 白板");
+            },
+            onCommand: (ev: any) => {
+              const win = ev?.target?.ownerGlobal || Zotero.getMainWindow?.();
+              void addon.excalidrawTab.openForSelectedLibraryItems(win);
+            },
+          },
+          {
+            menuType: "menuitem",
+            l10nID: "notesplus-item-excalidraw-add",
+            onShowing: (_ev: any, context: any) => {
+              setMenuItemLabel(context, "将选中条目 / 笔记加入 Excalidraw");
+            },
+            onCommand: (ev: any) => {
+              const win = ev?.target?.ownerGlobal || Zotero.getMainWindow?.();
+              void addon.excalidrawTab.sendSelectedLibraryItemsToExcalidraw(win);
+            },
+          },
+          {
+            menuType: "menuitem",
+            l10nID: "notesplus-item-pin",
+            onShowing: (ev: any, context: any) => {
+              const win = ev?.target?.ownerGlobal || Zotero.getMainWindow?.();
+              const state = addon.itemPinning.getSelectionPinState(win);
+              if (!state.supportedView || !state.pinnableKeys.length) {
+                context?.setVisible?.(false);
+                return;
+              }
+              context?.setVisible?.(true);
+              const count = state.pinnableKeys.length;
+              const label = state.allPinned
+                ? count > 1
+                  ? `取消钉住选中项 (${count}) (${state.shortcut})`
+                  : `取消钉住 (${state.shortcut})`
+                : count > 1
+                  ? `钉住选中项到列表顶部 (${count}) (${state.shortcut})`
+                  : `钉住到列表顶部 (${state.shortcut})`;
+              setMenuItemLabel(context, label);
+            },
+            onCommand: (ev: any) => {
+              const win = ev?.target?.ownerGlobal || Zotero.getMainWindow?.();
+              void addon.itemPinning.toggleSelectedItems(win);
+            },
+          },
+        ],
       },
     ],
   });
 
-  // Library Item Context Menu > Excalidraw viewer/editor & send selected items/notes to Excalidraw
-  Zotero.MenuManager.registerMenu({
-    menuID: `${ADDON_CONFIG.addonRef}-item-excalidraw-open`,
-    pluginID: ADDON_CONFIG.addonID,
-    target: "main/library/item",
-    menus: [
-      {
-        menuType: "menuitem",
-        label: "Notes-Plus：打开 / 查看 Excalidraw 白板",
-        onCommand: (ev: any) => {
-          const win = ev?.target?.ownerGlobal || Zotero.getMainWindow?.();
-          void addon.excalidrawTab.openForSelectedLibraryItems(win);
-        },
-      },
-      {
-        menuType: "menuitem",
-        label: "Notes-Plus：将选中条目 / 笔记加入 Excalidraw",
-        onCommand: (ev: any) => {
-          const win = ev?.target?.ownerGlobal || Zotero.getMainWindow?.();
-          void addon.excalidrawTab.sendSelectedLibraryItemsToExcalidraw(win);
-        },
-      },
-    ],
-  });
-
-  // Tools Menu > Excalidraw Whiteboard
+  // Tools Menu > Excalidraw Whiteboard & Living Paper Memory
   Zotero.MenuManager.registerMenu({
     menuID: `${ADDON_CONFIG.addonRef}-tools-excalidraw`,
     pluginID: ADDON_CONFIG.addonID,
@@ -139,9 +152,24 @@ function registerMenus(): void {
     menus: [
       {
         menuType: "menuitem",
-        label: "Notes-Plus：打开 Excalidraw 白板 (Shift+E)",
+        l10nID: "notesplus-tools-excalidraw",
+        onShowing: (_ev: any, context: any) => {
+          setMenuItemLabel(context, "Notes-Plus：打开 Excalidraw 白板 (Shift+E)");
+        },
         onCommand: () => {
           void addon.excalidrawTab.openCanvas();
+        },
+      },
+      {
+        menuType: "menuitem",
+        l10nID: "notesplus-tools-living-memory",
+        onShowing: (_ev: any, context: any) => {
+          const shortcut = addon.globalAiSidebar.getMemoryShortcut();
+          setMenuItemLabel(context, `Notes-Plus：打开研究记忆 (${shortcut})`);
+        },
+        onCommand: () => {
+          const win = Zotero.getMainWindow?.();
+          void addon.globalAiSidebar.showMemoryForWindow(win);
         },
       },
     ],

@@ -12,8 +12,10 @@ import {
   AiPaperSourceKind,
   extractTextFromEasyReadPaperJson,
 } from "../core/ai-paper-context";
+import { countPopulatedFacets, formatMemoryCardForAiContext } from "../core/paper-memory";
 import { stripHtmlToPlainText } from "../core/markdown";
 import { getRawPref } from "../core/prefs";
+import type { PaperMemoryStore } from "./paper-memory-store";
 
 export type AiContextLoadMode = "auto" | "metadata";
 
@@ -243,6 +245,8 @@ async function buildContextFromAttachment(
   return {
     uid: `att:${att.id}`,
     itemID: Number(att.id),
+    regularItemID: Number(metaHost?.id || att.id),
+    regularItemKey: String(metaHost?.key || att.key || ""),
     title,
     authors: extractAuthors(metaHost),
     year: extractYear(safeGetField(metaHost, "date")),
@@ -324,6 +328,8 @@ async function buildContextFromRegularItem(
   return {
     uid: `item:${item.id}`,
     itemID: Number(item.id),
+    regularItemID: Number(item.id),
+    regularItemKey: String(item.key || ""),
     title,
     authors: extractAuthors(item),
     year: extractYear(safeGetField(item, "date")),
@@ -337,6 +343,35 @@ async function buildContextFromRegularItem(
   };
 }
 
+export async function loadSingleItemContextForAi(
+  itemOrId: any,
+  mode: AiContextLoadMode = "auto",
+  memoryStore?: PaperMemoryStore,
+): Promise<AiPaperContextItem | null> {
+  const rawItem = typeof itemOrId === "number" ? Zotero.Items.get(itemOrId) : itemOrId;
+  if (!rawItem || rawItem.deleted) return null;
+  let ctx: AiPaperContextItem | null = null;
+  if (rawItem.isAttachment?.()) {
+    const parent = rawItem.parentID ? Zotero.Items.get(rawItem.parentID) : null;
+    ctx = await buildContextFromAttachment(rawItem, parent, mode);
+  } else if (rawItem.isRegularItem?.()) {
+    ctx = await buildContextFromRegularItem(rawItem, mode);
+  }
+  if (ctx && memoryStore) {
+    try {
+      const card = await memoryStore.getCardForItem(rawItem);
+      const count = countPopulatedFacets(card);
+      if (count > 0) {
+        ctx.memorySummary = formatMemoryCardForAiContext(card);
+        ctx.memoryFacetCount = count;
+      }
+    } catch {
+      // ignore memory enrichment failure
+    }
+  }
+  return ctx;
+}
+
 /**
  * Loads currently selected Zotero items / attachments (or the active PDF Reader's document
  * when no library item is selected in the active tab) for AI interpretation.
@@ -344,6 +379,7 @@ async function buildContextFromRegularItem(
 export async function loadSelectedZoteroItemsForAi(
   preferredWin?: Window | null,
   mode: AiContextLoadMode = "auto",
+  memoryStore?: PaperMemoryStore,
 ): Promise<AiPaperContextItem[]> {
   const win = (preferredWin || Zotero?.getMainWindow?.()) as any;
   const selectedItems: any[] = [];
@@ -381,6 +417,8 @@ export async function loadSelectedZoteroItemsForAi(
       ctx = {
         uid: `note:${item.id}`,
         itemID: Number(item.id),
+        regularItemID: parent ? Number(parent.id) : undefined,
+        regularItemKey: parent ? String(parent.key || "") : undefined,
         title: String(item.getNoteTitle?.() || parent?.getDisplayTitle?.() || "Zotero 笔记"),
         authors: parent ? extractAuthors(parent) : "",
         year: parent ? extractYear(safeGetField(parent, "date")) : "",
@@ -394,6 +432,20 @@ export async function loadSelectedZoteroItemsForAi(
       };
     } else if (item.isRegularItem?.()) {
       ctx = await buildContextFromRegularItem(item, mode);
+    }
+
+    if (ctx && memoryStore) {
+      try {
+        const memTarget = ctx.regularItemID ? Zotero.Items.get(ctx.regularItemID) : item;
+        const card = memTarget ? await memoryStore.getCardForItem(memTarget) : null;
+        const count = countPopulatedFacets(card);
+        if (count > 0) {
+          ctx.memorySummary = formatMemoryCardForAiContext(card);
+          ctx.memoryFacetCount = count;
+        }
+      } catch {
+        // ignore memory lookup error
+      }
     }
 
     if (ctx && !seenUids.has(ctx.uid)) {

@@ -63,6 +63,7 @@ import {
 import { EasyReadStore } from "./easyread-store";
 import { ExcalidrawTabController } from "./excalidraw-tab";
 import { MdNotesStore } from "./md-notes-store";
+import type { PaperMemoryStore } from "./paper-memory-store";
 import { SummaryAiDrawer } from "./summary-ai-drawer";
 import { SummaryLogStore } from "./summary-log-store";
 import {
@@ -82,6 +83,7 @@ type CardActionIcon =
   | "excalidraw"
   | "translate"
   | "ai"
+  | "memory"
   | "copy"
   | "pin"
   | "trash";
@@ -129,6 +131,11 @@ const CARD_ACTION_ICON_PATHS: Record<CardActionIcon, string[]> = {
     "M11 5c-.7 3.8-2.8 6.8-6.5 9",
     "M14 20l3.5-9 3.5 9",
     "M15.2 17h4.6",
+  ],
+  memory: [
+    "m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z",
+    "m2 12 8.58 3.91a2 2 0 0 0 1.66 0L22 12",
+    "m2 17 8.58 3.91a2 2 0 0 0 1.66 0L22 17",
   ],
   ai: [
     "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
@@ -188,6 +195,8 @@ export class SummaryTabController {
   private readonly logStore: SummaryLogStore;
   private readonly easyReadStore: EasyReadStore;
   private readonly excalidrawTab?: ExcalidrawTabController;
+  private readonly paperMemory?: PaperMemoryStore;
+  private readonly onOpenMemoryForRecord?: (record: SummaryRecord) => void;
   private readonly onMdFileUpdated?: (mdPath: string) => void;
   private container: HTMLElement | null = null;
   private notifierID: string | undefined;
@@ -241,6 +250,8 @@ export class SummaryTabController {
     mdStore?: MdNotesStore,
     onMdFileUpdated?: (mdPath: string) => void,
     excalidrawTab?: ExcalidrawTabController,
+    paperMemory?: PaperMemoryStore,
+    onOpenMemoryForRecord?: (record: SummaryRecord) => void,
   ) {
     this.store = store;
     this.mdStore = mdStore || new MdNotesStore();
@@ -248,6 +259,8 @@ export class SummaryTabController {
     this.logStore = new SummaryLogStore(this.mdStore, onMdFileUpdated);
     this.easyReadStore = new EasyReadStore();
     this.excalidrawTab = excalidrawTab;
+    this.paperMemory = paperMemory;
+    this.onOpenMemoryForRecord = onOpenMemoryForRecord;
   }
 
   /**
@@ -543,6 +556,7 @@ export class SummaryTabController {
     // 8. Standalone right-side AI Drawer / Popup
     this.aiDrawer?.dispose();
     this.aiDrawer = new SummaryAiDrawer(doc, {
+      memoryStore: this.paperMemory,
       onApplyToComment: (record, text) => this.applyAiTextToRecordComment(record, text),
       onToast: (message) => this.toast(message),
       onVisibilityChange: (open) => {
@@ -1779,6 +1793,11 @@ export class SummaryTabController {
     addAction("ai", "AI", "加入笔记汇总侧边 AI 弹窗对话", () => {
       this.openRecordsInAiDrawer([record]);
     });
+    if (this.onOpenMemoryForRecord) {
+      addAction("memory", "记忆", "打开研究记忆卡片并引用该条笔记迭代认知", () => {
+        this.onOpenMemoryForRecord?.(record);
+      });
+    }
     addAction("copy", "复制", "复制完整 Markdown", () => {
       const ok = copyTextToClipboard(formatSingleRecordMarkdown(record));
       this.toast(ok ? "已复制 Markdown 摘录与批注" : "复制失败");

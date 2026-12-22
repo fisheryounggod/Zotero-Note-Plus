@@ -228,5 +228,18 @@
       </html:div>
       <html:div class="np-prefs-sublabel">均以 Obsidian 原生便利贴加入并去除多余引号，同时保留点击跳回 Zotero / EasyRead 的回链；也可在「加入白板」弹窗与白板侧栏随时切换。</html:div>
     </html:section>
+
+    <html:section class="np-prefs-section">
+      <html:h3>研究记忆（Living Paper Memory）</html:h3>
+      <html:div class="np-prefs-sublabel">在右侧全局可拖拽停靠栏的「记忆」标签中沉淀单篇论文的核心认知（6 维标准认知框 + 自定义维度），支持 AI 融合演化（Refine-Don't-Append）与版本历史回溯。</html:div>
+      <html:label class="np-prefs-check">
+        <html:input type="checkbox" data-np-pref="memory.autoMirrorToMd" />
+        <html:span>自动将研究记忆受控块（[!abstract]- 研究记忆）镜像写入已关联的本地 .md / Obsidian 笔记（紧随 YAML 之后，完整保留原有正文与 SR 间隔重复锚点）</html:span>
+      </html:label>
+      <html:div class="np-prefs-row">
+        <html:label for="np-pref-memory-shortcut">打开 / 切换「研究记忆」快捷键</html:label>
+        <html:input id="np-pref-memory-shortcut" type="text" placeholder="Shift+M" data-np-pref="memory.shortcut" />
+      </html:div>
+    </html:section>
   </html:div>
 </vbox>

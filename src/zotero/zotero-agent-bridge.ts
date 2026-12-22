@@ -205,3 +205,50 @@ export async function sendRecordsToZoteroAgent(
     insertedTextCount: textarea ? prepared.fallbackCount : 0,
   };
 }
+
+/**
+ * Inserts formatted text (such as a paper's Living Memory summary) into Zotero Agent's composer.
+ */
+export async function sendTextToZoteroAgent(
+  text: string,
+  preferredWin?: Window | null,
+): Promise<{ ok: boolean; message: string }> {
+  const clean = String(text ?? "").trim();
+  if (!clean) {
+    return { ok: false, message: "没有可发送的内容" };
+  }
+  const win = getMainDocWindow(preferredWin);
+  const doc = win?.document;
+  if (!win || !doc) {
+    return { ok: false, message: "未找到 Zotero 主窗口" };
+  }
+
+  const rootHost = doc.getElementById("zmc-root");
+  const panel = doc.getElementById("zmc-panel");
+  const toggleBtn = doc.getElementById("zmc-toggle");
+  if (!rootHost || !panel || !toggleBtn) {
+    return { ok: false, message: "未检测到 Zotero Agent 插件" };
+  }
+
+  const isOpen = !panel.hidden && toggleBtn.getAttribute("open") === "true";
+  if (!isOpen) {
+    const EventCtor = (win as any).Event || Event;
+    toggleBtn.dispatchEvent(new EventCtor("command", { bubbles: true }));
+  }
+
+  let { textarea } = getComposerElements(doc);
+  for (let attempt = 0; attempt < 60 && !textarea; attempt += 1) {
+    await sleep(50);
+    ({ textarea } = getComposerElements(doc));
+  }
+  if (!textarea) {
+    return { ok: false, message: "Zotero Agent 输入框未就绪" };
+  }
+
+  const existing = textarea.value.trim();
+  textarea.value = existing ? `${existing}\n\n${clean}` : clean;
+  const EventCtor = (win as any).Event || Event;
+  textarea.dispatchEvent(new EventCtor("input", { bubbles: true }));
+  textarea.focus();
+  return { ok: true, message: "已将研究记忆发送到 Zotero Agent 输入框" };
+}

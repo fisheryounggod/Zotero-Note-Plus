@@ -61,3 +61,5 @@ pref("__prefsPrefix__.excalidraw.folder", "");
 pref("__prefsPrefix__.excalidraw.obsidianVault", "llm-wiki");
 pref("__prefsPrefix__.excalidraw.lastFilePath", "");
 pref("__prefsPrefix__.excalidraw.cardContentMode", "excerpt");
+pref("__prefsPrefix__.memory.autoMirrorToMd", true);
+pref("__prefsPrefix__.memory.shortcut", "Shift+M");

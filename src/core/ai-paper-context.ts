@@ -10,6 +10,8 @@ export type AiPaperSourceKind = "easyread" | "pdf" | "markdown" | "note" | "meta
 export interface AiPaperContextItem {
   uid: string;
   itemID: number;
+  regularItemID?: number;
+  regularItemKey?: string;
   title: string;
   authors: string;
   year: string;
@@ -20,6 +22,8 @@ export interface AiPaperContextItem {
   sourceKind: AiPaperSourceKind;
   sourceLabel: string;
   extractedText: string;
+  memorySummary?: string;
+  memoryFacetCount?: number;
 }
 
 export interface ParsedEasyReadPaper {
@@ -161,6 +165,9 @@ export function formatPaperContextsForAi(
       if (item.publication) parts.push(`期刊/来源：${item.publication}`);
       if (item.doi) parts.push(`DOI：${item.doi}`);
       if (item.tags.length) parts.push(`标签：${item.tags.map((t) => `#${t}`).join(" ")}`);
+      if (item.memorySummary?.trim()) {
+        parts.push(item.memorySummary.trim());
+      }
       if (item.abstract) parts.push(`摘要：${item.abstract}`);
       if (item.extractedText.trim()) {
         const raw = item.extractedText.trim();

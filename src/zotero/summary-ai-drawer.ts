@@ -13,6 +13,15 @@
 
 import { AiPaperContextItem, formatPaperContextsForAi } from "../core/ai-paper-context";
 import { renderMarkdownInto } from "../core/markdown";
+import {
+  buildMemoryRefinePrompt,
+  countPopulatedFacets,
+  formatMemoryCardForAiContext,
+  getFacetDisplayLabel,
+  MemoryFacetProposal,
+  PaperMemoryCard,
+  parseMemoryRefineProposals,
+} from "../core/paper-memory";
 import { getRawPref, onPrefChange, setRawPref } from "../core/prefs";
 import {
   AiApiMessage,
@@ -35,8 +44,13 @@ import {
   SummaryAiConfig,
 } from "../core/summary-ai";
 import type { SummaryRecord } from "../core/summary-filter";
-import { AiContextLoadMode, loadSelectedZoteroItemsForAi } from "./ai-context-loader";
+import {
+  AiContextLoadMode,
+  loadSelectedZoteroItemsForAi,
+  loadSingleItemContextForAi,
+} from "./ai-context-loader";
 import { copyTextToClipboard } from "./annotation-store";
+import type { PaperMemoryStore } from "./paper-memory-store";
 
 const HTML_NS = "http://www.w3.org/1999/xhtml";
 
@@ -104,6 +118,7 @@ export function getEffectiveSummaryAiConfig(): SummaryAiConfig {
 
 export interface SummaryAiDrawerCallbacks {
   hostWindow?: Window | null;
+  memoryStore?: PaperMemoryStore;
   onApplyToComment: (record: SummaryRecord, text: string) => Promise<boolean>;
   onToast: (message: string) => void;
   onVisibilityChange?: (open: boolean) => void;
@@ -147,10 +162,14 @@ export class SummaryAiDrawer {
   private promptSaveBtn!: HTMLButtonElement;
   private contextBarEl!: HTMLElement;
   private messagesEl!: HTMLElement;
+  private memoryRefinePanelEl!: HTMLElement;
   private quickBarEl!: HTMLElement;
   private inputEl!: HTMLTextAreaElement;
   private sendBtn!: HTMLButtonElement;
   private widthPx = 420;
+  private memoryProposals: Array<MemoryFacetProposal & { selected: boolean }> = [];
+  private memoryProposalTargetItem: any = null;
+  private memoryRefining = false;
 
   constructor(doc: Document, callbacks: SummaryAiDrawerCallbacks) {
     this.doc = doc;
@@ -267,6 +286,7 @@ export class SummaryAiDrawer {
       const loaded = await loadSelectedZoteroItemsForAi(
         this.callbacks.hostWindow || this.doc.defaultView,
         this.contextMode,
+        this.callbacks.memoryStore,
       );
       if (!loaded.length) {
         if (!options.silentIfEmpty) {
@@ -302,6 +322,32 @@ export class SummaryAiDrawer {
     } catch (error) {
       Zotero?.logError?.(error);
       this.callbacks.onToast(`读取选中文献失败：${String((error as Error)?.message || error)}`);
+      return 0;
+    } finally {
+      this.loadingSelection = false;
+      this.renderContextBar();
+    }
+  }
+
+  /**
+   * Loads a single specific Zotero item or attachment (including its Living Memory)
+   * into the AI context, replacing previously attached papers.
+   */
+  async loadSpecificItem(itemOrId: any): Promise<number> {
+    if (this.loadingSelection) return 0;
+    this.loadingSelection = true;
+    this.renderContextBar();
+    try {
+      const ctx = await loadSingleItemContextForAi(
+        itemOrId,
+        this.contextMode,
+        this.callbacks.memoryStore,
+      );
+      if (!ctx) return 0;
+      this.attachedPapers = [ctx];
+      return 1;
+    } catch (error) {
+      Zotero?.logError?.(error);
       return 0;
     } finally {
       this.loadingSelection = false;
@@ -504,6 +550,10 @@ export class SummaryAiDrawer {
     // 4. Messages Scroll Area
     this.messagesEl = el(doc, "div", "np-ai-messages");
 
+    // 4b. Inline AI Memory Refine Proposals Panel
+    this.memoryRefinePanelEl = el(doc, "div", "np-ai-memory-proposals");
+    this.memoryRefinePanelEl.hidden = true;
+
     // 5. Quick Actions + Custom Prompts Bar
     this.quickBarEl = el(doc, "div", "np-ai-quick-bar");
 
@@ -549,6 +599,7 @@ export class SummaryAiDrawer {
       this.promptPanelEl,
       this.contextBarEl,
       this.messagesEl,
+      this.memoryRefinePanelEl,
       this.quickBarEl,
       composer,
     );
@@ -712,6 +763,22 @@ export class SummaryAiDrawer {
     addPromptBtn.title = "添加或管理自定义 Prompt 指令";
     addPromptBtn.addEventListener("click", () => this.togglePromptManager());
     this.quickBarEl.appendChild(addPromptBtn);
+
+    if (this.callbacks.memoryStore) {
+      const refineMemBtn = el(
+        doc,
+        "button",
+        `np-ai-quick-btn is-memory${this.memoryRefining ? " is-busy" : ""}`,
+      );
+      refineMemBtn.type = "button";
+      refineMemBtn.disabled = this.memoryRefining;
+      refineMemBtn.textContent = this.memoryRefining ? "提炼中…" : "✨ 演化记忆";
+      refineMemBtn.title = "基于当前文献上下文与讨论记录，生成结构化研究记忆融合提案";
+      refineMemBtn.addEventListener("click", () => {
+        void this.runMemoryRefineProposal();
+      });
+      this.quickBarEl.appendChild(refineMemBtn);
+    }
   }
 
   private refreshHeaderModel(): void {
@@ -792,7 +859,7 @@ export class SummaryAiDrawer {
       badge.textContent = paper.sourceLabel;
       const text = el(doc, "span", "np-ai-context-chip-text");
       text.textContent = `${paper.title.slice(0, 26)}${paper.year ? ` (${paper.year})` : ""}`;
-      text.title = `${paper.title}\n来源：${paper.sourceLabel}${paper.extractedText ? `（约 ${paper.extractedText.length} 字）` : ""}`;
+      text.title = `${paper.title}\n来源：${paper.sourceLabel}${paper.extractedText ? `（约 ${paper.extractedText.length} 字）` : ""}${paper.memoryFacetCount ? `\n研究记忆：${paper.memoryFacetCount}/6 维已载入` : ""}`;
 
       const rm = el(doc, "button", "np-ai-context-chip-rm");
       rm.type = "button";
@@ -802,7 +869,14 @@ export class SummaryAiDrawer {
         this.attachedPapers = this.attachedPapers.filter((p) => p.uid !== paper.uid);
         this.renderContextBar();
       });
-      chip.append(badge, text, rm);
+      chip.append(badge, text);
+      if (paper.memoryFacetCount && paper.memoryFacetCount > 0) {
+        const memPill = el(doc, "span", "np-ai-memory-pill");
+        memPill.textContent = `记忆 ${paper.memoryFacetCount}/6`;
+        memPill.title = "已自动注入该文献的研究记忆卡作为对话基线";
+        chip.appendChild(memPill);
+      }
+      chip.appendChild(rm);
       chips.appendChild(chip);
     }
 
@@ -922,6 +996,17 @@ export class SummaryAiDrawer {
             }
           });
           actions.appendChild(writeCommentBtn);
+        }
+
+        if (this.callbacks.memoryStore) {
+          const mergeMemBtn = el(doc, "button", "np-ai-msg-btn is-accent");
+          mergeMemBtn.type = "button";
+          mergeMemBtn.textContent = "融入记忆";
+          mergeMemBtn.title = "将此条 AI 洞察融合到对应论文的研究记忆卡（Refine-Don't-Append）";
+          mergeMemBtn.addEventListener("click", () => {
+            void this.runMemoryRefineProposal(cleanReply);
+          });
+          actions.appendChild(mergeMemBtn);
         }
 
         if (msg === this.messages[this.messages.length - 1] && this.lastUserPrompt) {
@@ -1355,5 +1440,255 @@ export class SummaryAiDrawer {
       this.setBusy(false);
       this.renderMessages();
     }
+  }
+
+  private resolveActiveMemoryTarget(): any | null {
+    const memoryStore = this.callbacks.memoryStore;
+    if (!memoryStore) return null;
+
+    for (const p of this.attachedPapers) {
+      const id = p.regularItemID || p.itemID;
+      if (!id) continue;
+      const item = Zotero.Items.get(id);
+      const reg = memoryStore.resolveRegularItem(item);
+      if (reg) return reg;
+    }
+
+    for (const rec of this.attachedRecords) {
+      const id = rec.parentItemID || rec.attachmentID;
+      if (!id) continue;
+      const item = Zotero.Items.get(id);
+      const reg = memoryStore.resolveRegularItem(item);
+      if (reg) return reg;
+    }
+
+    try {
+      const win = (this.callbacks.hostWindow || this.doc.defaultView || Zotero?.getMainWindow?.()) as any;
+      const selectedTabID = String(win?.Zotero_Tabs?.selectedID || "");
+      const activeReader = selectedTabID ? Zotero?.Reader?.getByTabID?.(selectedTabID) : null;
+      if (activeReader?.itemID) {
+        const reg = memoryStore.resolveRegularItem(activeReader.itemID);
+        if (reg) return reg;
+      }
+      const pane = win?.ZoteroPane || Zotero?.getActiveZoteroPane?.();
+      const picked = pane?.getSelectedItems?.() || [];
+      if (picked.length) {
+        const reg = memoryStore.resolveRegularItem(picked[0]);
+        if (reg) return reg;
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  async runMemoryRefineProposal(focusAssistantText?: string): Promise<void> {
+    const memoryStore = this.callbacks.memoryStore;
+    if (!memoryStore) {
+      this.callbacks.onToast("研究记忆服务尚未初始化");
+      return;
+    }
+    if (this.memoryRefining) return;
+
+    let targetItem = this.resolveActiveMemoryTarget();
+    if (!targetItem) {
+      await this.loadSelectedZoteroItems({ replace: true, silentIfEmpty: true });
+      targetItem = this.resolveActiveMemoryTarget();
+    }
+    if (!targetItem) {
+      this.callbacks.onToast("请先选中一篇文献，或点击「载入选中条目」后再提炼研究记忆");
+      return;
+    }
+
+    const cfg = this.ensureConfigOrOpenSettings();
+    if (!cfg) return;
+    const endpoint = normalizeChatCompletionsEndpoint(cfg.baseUrl);
+    const fetchFn = (this.doc.defaultView as any)?.fetch || globalThis.fetch;
+    if (!endpoint || typeof fetchFn !== "function") {
+      this.callbacks.onToast("当前环境无法发起 AI 请求");
+      return;
+    }
+
+    this.memoryRefining = true;
+    this.memoryProposals = [];
+    this.renderQuickBar();
+    this.renderMemoryRefinePanel();
+
+    try {
+      const existingCard: PaperMemoryCard | null = await memoryStore.getCardForItem(targetItem);
+      const title =
+        this.attachedPapers.find((p) => p.regularItemID === targetItem.id || p.itemID === targetItem.id)?.title ||
+        String(targetItem.getDisplayTitle?.() || targetItem.getField?.("title") || "未命名文献");
+
+      const chatTranscript = focusAssistantText
+        ? focusAssistantText
+        : this.messages
+            .filter((m) => !m.error && !m.streaming && m.content.trim())
+            .slice(-6)
+            .map((m) => `${m.role === "user" ? "用户" : "AI"}: ${stripThinkTags(m.content)}`)
+            .join("\n\n");
+
+      const prompt = buildMemoryRefinePrompt({
+        title,
+        card: existingCard,
+        paperContextText: this.attachedPapers.length
+          ? formatPaperContextsForAi(this.attachedPapers)
+          : undefined,
+        recordsContextText: this.attachedRecords.length
+          ? formatRecordsAsAiContext(this.attachedRecords)
+          : undefined,
+        chatTranscript: chatTranscript || undefined,
+      });
+
+      const response = await fetchFn(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${cfg.apiKey}`,
+        },
+        body: JSON.stringify({
+          model: cfg.model,
+          messages: [
+            { role: "system", content: prompt.system },
+            { role: "user", content: prompt.user },
+          ],
+          stream: false,
+          temperature: 0.25,
+        }),
+      });
+
+      if (!response.ok) {
+        const errText = (await response.text().catch(() => "")).slice(0, 260);
+        throw new Error(`HTTP ${response.status}${errText ? `：${errText}` : ""}`);
+      }
+
+      const data = await response.json();
+      const rawText = String(data?.choices?.[0]?.message?.content ?? data?.choices?.[0]?.text ?? "");
+      const proposals = parseMemoryRefineProposals(rawText, existingCard);
+      if (!proposals.length) {
+        this.callbacks.onToast("AI 认为当前对话暂无需要新增或修订的记忆维度");
+        return;
+      }
+
+      this.memoryProposalTargetItem = targetItem;
+      this.memoryProposals = proposals.map((p) => ({ ...p, selected: true }));
+    } catch (error) {
+      Zotero?.logError?.(error);
+      this.callbacks.onToast(`提炼研究记忆失败：${String((error as Error)?.message || error)}`);
+    } finally {
+      this.memoryRefining = false;
+      this.renderQuickBar();
+      this.renderMemoryRefinePanel();
+    }
+  }
+
+  private renderMemoryRefinePanel(): void {
+    const doc = this.doc;
+    this.memoryRefinePanelEl.replaceChildren();
+
+    if (this.memoryRefining) {
+      this.memoryRefinePanelEl.hidden = false;
+      const status = el(doc, "div", "np-ai-memory-proposal-status");
+      status.textContent = "⏳ 正在结合既有记忆与当前讨论提炼结构化认知更新…";
+      this.memoryRefinePanelEl.appendChild(status);
+      return;
+    }
+
+    if (!this.memoryProposals.length) {
+      this.memoryRefinePanelEl.hidden = true;
+      return;
+    }
+
+    this.memoryRefinePanelEl.hidden = false;
+    const head = el(doc, "div", "np-mem-proposal-head");
+    const titleEl = el(doc, "span", "np-mem-proposal-title");
+    titleEl.textContent = `✨ 研究记忆融合提案（${this.memoryProposals.length} 项）`;
+    const dismissBtn = el(doc, "button", "np-mem-act-btn");
+    dismissBtn.type = "button";
+    dismissBtn.textContent = "取消";
+    dismissBtn.addEventListener("click", () => {
+      this.memoryProposals = [];
+      this.memoryProposalTargetItem = null;
+      this.renderMemoryRefinePanel();
+    });
+    head.append(titleEl, dismissBtn);
+    this.memoryRefinePanelEl.appendChild(head);
+
+    const list = el(doc, "div", "np-ai-memory-proposal-list");
+    for (const prop of this.memoryProposals) {
+      const itemBox = el(doc, "div", "np-mem-proposal-item");
+      const checkRow = el(doc, "label", "np-mem-proposal-check");
+      const cb = el(doc, "input");
+      cb.type = "checkbox";
+      cb.checked = prop.selected;
+      cb.addEventListener("change", () => {
+        prop.selected = cb.checked;
+      });
+      const label = getFacetDisplayLabel(prop.facet, prop.label);
+      const revTag =
+        prop.previousRevision > 0
+          ? `r${prop.previousRevision} → r${prop.previousRevision + 1}`
+          : "新建 r1";
+      const strong = el(doc, "strong");
+      strong.textContent = `${label} (${revTag})`;
+      checkRow.append(cb, strong);
+      itemBox.appendChild(checkRow);
+
+      if (prop.reason) {
+        const reasonEl = el(doc, "div", "np-mem-proposal-reason");
+        reasonEl.textContent = `变更说明：${prop.reason}`;
+        itemBox.appendChild(reasonEl);
+      }
+      if (prop.previousContent) {
+        const prevEl = el(doc, "div", "np-mem-proposal-prev");
+        prevEl.textContent = `原记忆：${prop.previousContent}`;
+        itemBox.appendChild(prevEl);
+      }
+
+      const textarea = el(doc, "textarea", "np-mem-editor");
+      textarea.rows = 3;
+      textarea.value = prop.content;
+      textarea.addEventListener("input", () => {
+        prop.content = textarea.value;
+      });
+      itemBox.appendChild(textarea);
+      list.appendChild(itemBox);
+    }
+    this.memoryRefinePanelEl.appendChild(list);
+
+    const footer = el(doc, "div", "np-mem-proposal-footer");
+    const applyBtn = el(doc, "button", "np-mem-btn is-primary");
+    applyBtn.type = "button";
+    applyBtn.textContent = "确认写入研究记忆";
+    applyBtn.addEventListener("click", async () => {
+      const memoryStore = this.callbacks.memoryStore;
+      const targetItem = this.memoryProposalTargetItem;
+      const selected = this.memoryProposals.filter((p) => p.selected && p.content.trim());
+      if (!memoryStore || !targetItem || !selected.length) {
+        this.callbacks.onToast("请至少勾选一条有效提案");
+        return;
+      }
+      applyBtn.disabled = true;
+      try {
+        const res = await memoryStore.refineFacetsBatch(targetItem, selected, "ai_refine");
+        const count = countPopulatedFacets(res.card);
+        const summary = formatMemoryCardForAiContext(res.card);
+        this.attachedPapers = this.attachedPapers.map((p) =>
+          p.regularItemID === targetItem.id || p.itemID === targetItem.id
+            ? { ...p, memoryFacetCount: count, memorySummary: summary }
+            : p,
+        );
+        this.memoryProposals = [];
+        this.memoryProposalTargetItem = null;
+        this.renderMemoryRefinePanel();
+        this.renderContextBar();
+        this.callbacks.onToast(`已融合更新 ${res.updatedFacets.length} 个记忆维度`);
+      } catch (err) {
+        applyBtn.disabled = false;
+        this.callbacks.onToast(`写入研究记忆失败：${String((err as Error)?.message || err)}`);
+      }
+    });
+    footer.appendChild(applyBtn);
+    this.memoryRefinePanelEl.appendChild(footer);
   }
 }

@@ -54,6 +54,8 @@ const KNOWN_DEFAULTS: Record<string, string | number | boolean> = {
   "collectionCount.enabled": true,
   "collectionCount.mode": DEFAULT_COLLECTION_COUNT_MODE,
   "excalidraw.obsidianVault": "llm-wiki",
+  "memory.autoMirrorToMd": true,
+  "memory.shortcut": "Shift+M",
 };
 
 /**

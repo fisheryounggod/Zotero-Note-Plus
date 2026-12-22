@@ -1,6 +1,6 @@
 {
   "name": "zotero-note-plus",
-  "version": "1.1.61",
+  "version": "1.1.62",
   "type": "module",
   "description": "Zotero-Note-Plus（笔记加强）— Zotero 笔记标注增强、透明高亮/直线画笔、PDF/EPUB 侧边注释显示、本地 Markdown 笔记与全库笔记汇总筛选插件",
   "author": "Fisher",

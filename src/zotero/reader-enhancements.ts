@@ -29,6 +29,7 @@ import {
   formatSelectionForSideMark,
   formatSingleRecordMarkdown,
 } from "../core/export";
+import { MEMORY_STANDARD_FACETS } from "../core/paper-memory";
 import {
   constrainInkPathToLine,
   roundInkPath,
@@ -63,6 +64,16 @@ export interface ReaderEnhancementsCallbacks {
   isMdPaneOpen?: (reader: any) => boolean;
   onInsertMarkdownToMdPane?: (reader: any, markdown: string) => Promise<void>;
   onInsertRecordsToMdPane?: (reader: any, records: SummaryRecord[]) => Promise<void>;
+  onSendToMemory?: (
+    reader: any,
+    facet: string,
+    payload: {
+      snippet: string;
+      pageLabel?: string;
+      note?: string;
+      autoAiMerge?: boolean;
+    },
+  ) => Promise<void>;
   onWriteSelectionToLog?: (
     reader: any,
     payload: { text: string; comment?: string; color?: string; libraryID?: number },
@@ -1409,6 +1420,50 @@ export class ReaderEnhancementsController {
       bar.appendChild(writeLogBtn);
     }
 
+    if (this.callbacks.onSendToMemory) {
+      const memWrap = doc.createElement("span");
+      memWrap.style.cssText = "display:inline-flex;align-items:center;gap:4px;position:relative;";
+      const memBtn = doc.createElement("button");
+      memBtn.type = "button";
+      memBtn.dataset.npRole = "selection-send-memory";
+      memBtn.textContent = "记入记忆 ▾";
+      memBtn.style.cssText = copyBtn.style.cssText;
+
+      const picker = doc.createElement("div");
+      picker.style.cssText =
+        "display:none;flex-wrap:wrap;gap:4px;padding:4px 6px;margin-top:4px;width:100%;border-top:1px dashed rgba(127,127,127,0.22);";
+      for (const def of MEMORY_STANDARD_FACETS) {
+        const pill = doc.createElement("button");
+        pill.type = "button";
+        pill.textContent = `+ ${def.label}`;
+        pill.style.cssText =
+          "padding:2px 7px;border-radius:999px;border:1px solid rgba(127,127,127,0.35);background:transparent;color:inherit;cursor:pointer;font-size:11px;";
+        pill.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const { pageLabel } = resolveSelectionMeta();
+          const note = recoverGarbledPdfComment(String(params.annotation?.comment || "")).trim();
+          void this.callbacks.onSendToMemory?.(reader, def.facet, {
+            snippet: text,
+            pageLabel: pageLabel || undefined,
+            note: note || undefined,
+          });
+        });
+        picker.appendChild(pill);
+      }
+
+      memBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const isOpen = picker.style.display === "flex";
+        picker.style.display = isOpen ? "none" : "flex";
+      });
+
+      memWrap.appendChild(memBtn);
+      bar.appendChild(memWrap);
+      bar.appendChild(picker);
+    }
+
     append(bar);
   };
 
@@ -1465,6 +1520,48 @@ export class ReaderEnhancementsController {
       });
     }
 
+    if (this.callbacks.onSendToMemory) {
+      const buildSnippetPayload = async () => {
+        const records = await this.itemsToSummaryRecords(selectedItems, attachment);
+        const snippets = records
+          .map((r) => {
+            const parts: string[] = [];
+            if (r.text?.trim()) parts.push(r.text.trim());
+            if (r.comment?.trim()) parts.push(`思考：${r.comment.trim()}`);
+            if (r.pageLabel) parts.push(`[p.${r.pageLabel}]`);
+            return parts.join(" ");
+          })
+          .filter(Boolean);
+        return {
+          snippet: snippets.join("\n"),
+          pageLabel: records.length === 1 ? records[0].pageLabel : undefined,
+        };
+      };
+
+      append({
+        label: "Notes-Plus：记入研究记忆",
+        children: [
+          ...MEMORY_STANDARD_FACETS.map((def) => ({
+            label: `写入「${def.label}」`,
+            onCommand: async () => {
+              const payload = await buildSnippetPayload();
+              await this.callbacks.onSendToMemory?.(reader, def.facet, payload);
+            },
+          })),
+          {
+            label: "✨ AI 自动匹配维度并融合迭代",
+            onCommand: async () => {
+              const payload = await buildSnippetPayload();
+              await this.callbacks.onSendToMemory?.(reader, "overview", {
+                ...payload,
+                autoAiMerge: true,
+              });
+            },
+          },
+        ],
+      });
+    }
+
     if (hasHighlightOrUnderline) {
       const targetType = selectedItems[0].annotationType === "highlight" ? "underline" : "highlight";
       append({
@@ -1472,6 +1569,48 @@ export class ReaderEnhancementsController {
         onCommand: () => {
           void this.store.convertAnnotationType(selectedIDs, targetType);
         },
+      });
+    }
+
+    if (this.callbacks.onSendToMemory) {
+      const buildSnippetPayload = async () => {
+        const records = await this.itemsToSummaryRecords(selectedItems, attachment);
+        const snippets = records
+          .map((r) => {
+            const parts: string[] = [];
+            if (r.text?.trim()) parts.push(r.text.trim());
+            if (r.comment?.trim()) parts.push(`思考：${r.comment.trim()}`);
+            if (r.pageLabel) parts.push(`[p.${r.pageLabel}]`);
+            return parts.join(" ");
+          })
+          .filter(Boolean);
+        return {
+          snippet: snippets.join("\n"),
+          pageLabel: records.length === 1 ? records[0].pageLabel : undefined,
+        };
+      };
+
+      append({
+        label: "Notes-Plus：记入研究记忆",
+        children: [
+          ...MEMORY_STANDARD_FACETS.map((def) => ({
+            label: `写入「${def.label}」`,
+            onCommand: async () => {
+              const payload = await buildSnippetPayload();
+              await this.callbacks.onSendToMemory?.(reader, def.facet, payload);
+            },
+          })),
+          {
+            label: "✨ AI 自动匹配维度并融合迭代",
+            onCommand: async () => {
+              const payload = await buildSnippetPayload();
+              await this.callbacks.onSendToMemory?.(reader, "overview", {
+                ...payload,
+                autoAiMerge: true,
+              });
+            },
+          },
+        ],
       });
     }
 
@@ -1503,6 +1642,48 @@ export class ReaderEnhancementsController {
           const records = await this.itemsToSummaryRecords(selectedItems, attachment);
           await this.store.createMergedZoteroNote(records, "合并标注笔记");
         },
+      });
+    }
+
+    if (this.callbacks.onSendToMemory) {
+      const buildSnippetPayload = async () => {
+        const records = await this.itemsToSummaryRecords(selectedItems, attachment);
+        const snippets = records
+          .map((r) => {
+            const parts: string[] = [];
+            if (r.text?.trim()) parts.push(r.text.trim());
+            if (r.comment?.trim()) parts.push(`思考：${r.comment.trim()}`);
+            if (r.pageLabel) parts.push(`[p.${r.pageLabel}]`);
+            return parts.join(" ");
+          })
+          .filter(Boolean);
+        return {
+          snippet: snippets.join("\n"),
+          pageLabel: records.length === 1 ? records[0].pageLabel : undefined,
+        };
+      };
+
+      append({
+        label: "Notes-Plus：记入研究记忆",
+        children: [
+          ...MEMORY_STANDARD_FACETS.map((def) => ({
+            label: `写入「${def.label}」`,
+            onCommand: async () => {
+              const payload = await buildSnippetPayload();
+              await this.callbacks.onSendToMemory?.(reader, def.facet, payload);
+            },
+          })),
+          {
+            label: "✨ AI 自动匹配维度并融合迭代",
+            onCommand: async () => {
+              const payload = await buildSnippetPayload();
+              await this.callbacks.onSendToMemory?.(reader, "overview", {
+                ...payload,
+                autoAiMerge: true,
+              });
+            },
+          },
+        ],
       });
     } else if (selectedItems.length === 1 && selectedItems[0].isEditable?.() !== false) {
       const sortedEditable = allAnnotations
@@ -1555,6 +1736,48 @@ export class ReaderEnhancementsController {
       });
     }
 
+    if (this.callbacks.onSendToMemory) {
+      const buildSnippetPayload = async () => {
+        const records = await this.itemsToSummaryRecords(selectedItems, attachment);
+        const snippets = records
+          .map((r) => {
+            const parts: string[] = [];
+            if (r.text?.trim()) parts.push(r.text.trim());
+            if (r.comment?.trim()) parts.push(`思考：${r.comment.trim()}`);
+            if (r.pageLabel) parts.push(`[p.${r.pageLabel}]`);
+            return parts.join(" ");
+          })
+          .filter(Boolean);
+        return {
+          snippet: snippets.join("\n"),
+          pageLabel: records.length === 1 ? records[0].pageLabel : undefined,
+        };
+      };
+
+      append({
+        label: "Notes-Plus：记入研究记忆",
+        children: [
+          ...MEMORY_STANDARD_FACETS.map((def) => ({
+            label: `写入「${def.label}」`,
+            onCommand: async () => {
+              const payload = await buildSnippetPayload();
+              await this.callbacks.onSendToMemory?.(reader, def.facet, payload);
+            },
+          })),
+          {
+            label: "✨ AI 自动匹配维度并融合迭代",
+            onCommand: async () => {
+              const payload = await buildSnippetPayload();
+              await this.callbacks.onSendToMemory?.(reader, "overview", {
+                ...payload,
+                autoAiMerge: true,
+              });
+            },
+          },
+        ],
+      });
+    }
+
     if (hasInk) {
       append({
         label: "Notes-Plus：提取墨迹下方 PDF 文字",
@@ -1565,6 +1788,48 @@ export class ReaderEnhancementsController {
             }
           }
         },
+      });
+    }
+
+    if (this.callbacks.onSendToMemory) {
+      const buildSnippetPayload = async () => {
+        const records = await this.itemsToSummaryRecords(selectedItems, attachment);
+        const snippets = records
+          .map((r) => {
+            const parts: string[] = [];
+            if (r.text?.trim()) parts.push(r.text.trim());
+            if (r.comment?.trim()) parts.push(`思考：${r.comment.trim()}`);
+            if (r.pageLabel) parts.push(`[p.${r.pageLabel}]`);
+            return parts.join(" ");
+          })
+          .filter(Boolean);
+        return {
+          snippet: snippets.join("\n"),
+          pageLabel: records.length === 1 ? records[0].pageLabel : undefined,
+        };
+      };
+
+      append({
+        label: "Notes-Plus：记入研究记忆",
+        children: [
+          ...MEMORY_STANDARD_FACETS.map((def) => ({
+            label: `写入「${def.label}」`,
+            onCommand: async () => {
+              const payload = await buildSnippetPayload();
+              await this.callbacks.onSendToMemory?.(reader, def.facet, payload);
+            },
+          })),
+          {
+            label: "✨ AI 自动匹配维度并融合迭代",
+            onCommand: async () => {
+              const payload = await buildSnippetPayload();
+              await this.callbacks.onSendToMemory?.(reader, "overview", {
+                ...payload,
+                autoAiMerge: true,
+              });
+            },
+          },
+        ],
       });
     }
 
